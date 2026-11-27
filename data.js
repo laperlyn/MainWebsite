@@ -1,7 +1,7 @@
 /* ===== Supabase config: paste your values (Supabase → Project Settings → API) =====
    Use the "anon public" key ONLY. Never put the service_role key in frontend code. */
-const SUPABASE_URL = 'https://YOUR-PROJECT-REF.supabase.co';
-const SUPABASE_ANON_KEY = 'YOUR_ANON_PUBLIC_KEY';
+const SUPABASE_URL = 'https://ixlxnjmlbhvyotfvzkef.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml4bHhuam1sYmh2eW90ZnZ6a2VmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0NDE4NzQsImV4cCI6MjEwOTAxNzg3NH0.haBXxkv8nwCQ8_kScwXAoPPMTZ0qXb0tnlSbv4ibKy0';
 const IMAGE_BUCKET = 'product-images';
 
 const NO_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5'%3E%3Crect width='4' height='5' fill='%23eee'/%3E%3C/svg%3E";
