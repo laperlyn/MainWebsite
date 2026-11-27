@@ -59,8 +59,6 @@
         <div class="summary-card">
           <h3>Order Summary</h3>
           <div class="summary-row"><span>Subtotal</span><span>${money(t.subtotal)}</span></div>
-          <div class="summary-row"><span>Shipping</span><span>${t.shipping===0?'Free':money(t.shipping)}</span></div>
-          <div class="summary-row"><span>Tax (5%)</span><span>${money(t.tax)}</span></div>
           <div class="summary-row total"><span>Total</span><span>${money(t.total)}</span></div>
           <a class="btn btn-lavender btn-block" style="margin-top:22px;" href="checkout.html">Proceed to Checkout</a>
         </div>
