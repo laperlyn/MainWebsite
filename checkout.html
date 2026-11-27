@@ -1,29 +1,95 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link href="https://fonts.googleapis.com/css2?family=Annie+Use+Your+Telescope&family=Cormorant+Garamond:wght@400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"><title>Checkout — La Perlyn</title></head><body data-solid>
-<div class="page-head"><h1>Checkout</h1></div><main class="wrap" id="r" style="padding-bottom:120px"></main>
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script><script src="data.js"></script><script src="app.js"></script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout — Mana Sarees</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Annie+Use+Your+Telescope&family=Cormorant+Garamond:wght@400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="siteHeader" class="solid">
+  <div class="wrap nav">
+    <a class="nav-logo logo-font" href="index.html">Mana Sarees</a>
+    <nav class="nav-center"><a href="cart.html">Back to Bag</a></nav>
+    <div class="nav-right"><a href="cart.html">Cart<span class="badge" id="cartCount">0</span></a><button class="menu-btn" id="menuBtn" aria-expanded="false">☰</button></div>
+  </div>
+  <div class="nav-links-mobile" id="navMobile"><a href="cart.html">Back to Bag</a></div>
+</header>
+
+<div class="page-head"><h1>Checkout</h1></div>
+
+<main class="wrap" id="checkoutRoot" style="padding-bottom:120px;"></main>
+
+<footer><div class="wrap foot-bottom"><span>© 2026 Mana Sarees. All rights reserved.</span><a href="cart.html">← Back to bag</a></div></footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
 <script>
-const r=document.getElementById('r');
-withProducts(r,()=>{const c=getCart();
-if(!c.length){r.innerHTML='<div class="empty"><h2>Your bag is empty</h2><a class="btn btn-solid" style="margin-top:20px" href="sarees.html">Shop Sarees</a></div>';return}
-const t=totals(),label='Pay '+money(t.total);
-r.innerHTML=`<div class="lay"><form class="fc" id="f"><h3>Shipping Details <small style="font-size:12px;color:var(--soft);font-weight:400">(* required)</small></h3><div class="fr"><input required name="firstName" placeholder="First name *" autocomplete="given-name"><input required name="lastName" placeholder="Last name *" autocomplete="family-name"></div><div class="fr"><input required type="email" name="email" placeholder="Email *" autocomplete="email"><input required type="tel" name="phone" placeholder="Phone *" autocomplete="tel"></div><input required name="address" placeholder="Address *" style="margin-bottom:16px" autocomplete="street-address"><div class="fr"><input required name="city" placeholder="City *"><input required name="state" placeholder="State *"></div><div class="fr"><input required name="pincode" placeholder="PIN code *" inputmode="numeric"><input required name="country" placeholder="Country *" value="India"></div><h3 style="margin-top:8px">Payment</h3><select name="payment_method"><option value="online">Pay online — UPI / Cards / Netbanking</option><option value="cod">Cash on Delivery</option></select><div class="formerr" id="err" role="alert"></div><button class="btn btn-lav block" id="pay" style="margin-top:8px">${label}</button></form><div class="sum"><h3>Order Summary</h3>${c.map(l=>{const p=getProduct(l.id);return`<div class="row"><span>${esc(p.name)} × ${l.qty}</span><span>${money(p.price*l.qty)}</span></div>`}).join('')}<div class="row" style="margin-top:10px"><span>Subtotal</span><span>${money(t.sub)}</span></div><div class="row"><span>Shipping</span><span>${t.ship?money(t.ship):'Free'}</span></div>${TAX_RATE?`<div class="row"><span>Tax (${+(TAX_RATE*100).toFixed(2)}%)</span><span>${money(t.tax)}</span></div>`:''}<div class="row t"><span>Total</span><span>${money(t.total)}</span></div></div></div>`;
-const f=document.getElementById('f'),btn=document.getElementById('pay'),err=document.getElementById('err');
-f.payment_method.onchange=()=>{btn.textContent=f.payment_method.value==='cod'?'Place Order — '+money(t.total):label};
-const fail=m=>{err.textContent=m;btn.disabled=false;btn.textContent=f.payment_method.value==='cod'?'Place Order — '+money(t.total):label};
-const done=o=>{localStorage.setItem(LS.o,JSON.stringify({id:o.order_number,status:o.status,payment_method:o.payment_method,customer:{firstName:o.first_name,email:o.email,city:o.city,state:o.state},items:o.items.map(i=>({name:i.name,qty:i.quantity,price:i.price})),totals:{total:o.total}}));saveCart([]);location.href='order-placed.html?id='+o.order_number};
-const post=(fn,body)=>fetch(FUNCTIONS_URL+'/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY},body:JSON.stringify(body)});
-f.onsubmit=async e=>{e.preventDefault();err.textContent='';btn.disabled=true;btn.textContent='Processing…';
- const fd=Object.fromEntries(new FormData(f));let res,d;
- try{res=await post('create-order',{items:c.map(l=>({id:l.id,qty:l.qty})),customer:fd,payment_method:fd.payment_method});d=await res.json()}catch{return fail('Network error — please check your connection and try again.')}
- if(!res.ok)return fail(d.error||'Could not place your order. Please try again.');
- if(d.mode==='cod')return done(d.order);
- if(!window.Razorpay)return fail('The payment window could not load. Please refresh and try again.');
- let paid=false;
- const rz=new Razorpay({key:d.razorpay.key_id,order_id:d.razorpay.order_id,amount:d.razorpay.amount,currency:d.razorpay.currency,name:'La Perlyn',description:'Order '+d.order.order_number,prefill:{name:fd.firstName+' '+fd.lastName,email:fd.email,contact:fd.phone},theme:{color:'#C5A8DE'},
-  handler:async resp=>{paid=true;btn.textContent='Confirming payment…';
-   try{const v=await post('verify-payment',resp),vd=await v.json();if(!v.ok)throw 0;done(vd.order)}
-   catch{err.textContent='Your payment was received, but we could not confirm it on screen. Please do NOT pay again — email us with order '+d.order.order_number+' and we will sort it out.'}},
-  modal:{ondismiss:()=>{if(!paid)fail('Payment cancelled — your bag is saved, you can try again.')}}});
- rz.on('payment.failed',x=>fail(x.error?.description||'Payment failed. Please try again.'));
- rz.open()}});
-</script></body></html>
+  loadProducts().then(()=>{
+  const cart = getCart();
+  const root = document.getElementById('checkoutRoot');
+  if (!cart.length){
+    root.innerHTML = `<div class="empty-state"><h2>Your bag is empty</h2><a class="btn btn-solid" style="margin-top:20px" href="index.html#featured">Shop the Edit</a></div>`;
+  } else {
+    const t = cartTotals();
+    root.innerHTML = `
+      <div class="checkout-layout">
+        <form class="form-card" id="checkoutForm">
+          <h3>Shipping Details <span style="font-size:12px;color:var(--charcoal-soft);font-weight:400;">(* required)</span></h3>
+          <div class="form-row"><input required placeholder="First name *" name="firstName"><input required placeholder="Last name *" name="lastName"></div>
+          <div class="form-row"><input required type="email" placeholder="Email *" name="email"><input required type="tel" placeholder="Phone *" name="phone"></div>
+          <input required placeholder="Address *" name="address" style="margin-bottom:16px;">
+          <div class="form-row"><input required placeholder="City *" name="city"><input required placeholder="State *" name="state"></div>
+          <div class="form-row"><input required placeholder="PIN code *" name="pincode"><input required placeholder="Country *" name="country" value="India"></div>
+          <h3 style="margin-top:8px;">Payment</h3>
+          <select name="payment" style="margin-bottom:8px;">
+            <option>Cash on Delivery</option>
+            <option>UPI</option>
+            <option>Credit / Debit Card</option>
+          </select>
+          <button class="btn btn-lavender btn-block" type="submit" style="margin-top:22px;">Place Order — ${money(t.total)}</button>
+        </form>
+        <div class="summary-card">
+          <h3>Order Summary</h3>
+          ${cart.map(l => { const p = getProduct(l.id); if(!p) return ''; return `<div class="checkout-item"><span>${p.name} × ${l.qty}</span><span>${money(p.price*l.qty)}</span></div>`; }).join('')}
+          <div class="summary-row" style="margin-top:14px;"><span>Subtotal</span><span>${money(t.subtotal)}</span></div>
+          <div class="summary-row"><span>Shipping</span><span>${t.shipping===0?'Free':money(t.shipping)}</span></div>
+          <div class="summary-row"><span>Tax (5%)</span><span>${money(t.tax)}</span></div>
+          <div class="summary-row total"><span>Total</span><span>${money(t.total)}</span></div>
+        </div>
+      </div>`;
+
+    document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = Object.fromEntries(new FormData(e.target).entries());
+      const payload = { customer: fd, items: cart.map(l => ({id:l.id, qty:l.qty, name:getProduct(l.id)?.name, price:getProduct(l.id)?.price})), totals: t };
+      const btn = e.target.querySelector('button[type=submit]');
+      btn.disabled = true; btn.textContent = 'Placing order…';
+      const orderNumber = 'LP' + Date.now();
+      const order = { id: orderNumber, ...payload, status:'placed', createdAt: new Date().toISOString() };
+      try {
+        await sb.insert('orders', {
+          order_number: orderNumber,
+          customer: fd,
+          items: payload.items,
+          subtotal: t.subtotal, shipping: t.shipping, tax: t.tax, total: t.total,
+          payment_method: fd.payment,
+          status: 'placed'
+        });
+      } catch (err) {
+        console.error(err);
+        alert("Sorry, we couldn't place your order. Please try again.");
+        btn.disabled = false; btn.textContent = 'Place Order — ' + money(t.total);
+        return;
+      }
+      store.set(LS_ORDER, order);
+      saveCart([]);
+      location.href = 'order-placed.html?id=' + order.id;
+    });
+  }
+
+  });
+</script>
+</body>
+</html>
