@@ -1,9 +1,53 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link href="https://fonts.googleapis.com/css2?family=Annie+Use+Your+Telescope&family=Cormorant+Garamond:wght@400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"><title>Order Placed — La Perlyn</title></head><body data-solid>
-<main class="wrap" id="r"></main>
-<script src="data.js"></script><script src="app.js"></script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order Placed — Mana Sarees</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Annie+Use+Your+Telescope&family=Cormorant+Garamond:wght@400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="siteHeader" class="solid">
+  <div class="wrap nav">
+    <a class="nav-logo logo-font" href="index.html">Mana Sarees</a>
+    <nav class="nav-center"></nav>
+    <div class="nav-right"><a href="index.html">Continue Shopping</a></div>
+  </div>
+</header>
+
+<main class="wrap" id="opRoot"></main>
+
+<footer><div class="wrap foot-bottom"><span>© 2026 Mana Sarees. All rights reserved.</span></div></footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
 <script>
-const id=new URLSearchParams(location.search).get('id'),r=document.getElementById('r');let o=null;
-try{o=JSON.parse(localStorage.getItem(LS.o))}catch{}
-if(!o||o.id!==id)r.innerHTML='<div class="empty" style="padding-top:170px"><h2>Order not found</h2><p>If you just paid, a confirmation will be sent to your email.</p><a class="btn btn-solid" style="margin-top:20px" href="index.html">Back to shop</a></div>';
-else r.innerHTML=`<div class="op"><div class="ck">✓</div><h1>Thank you, ${esc(o.customer?.firstName||'')}!</h1><p style="margin-top:10px">${o.status==='paid'?'Payment received — your order is confirmed.':'Your order is confirmed. Please keep the amount ready for delivery.'}</p><p class="muted" style="margin-top:8px;letter-spacing:.05em">ORDER ID: ${esc(o.id)}</p><div class="osum">${o.items.map(i=>`<div class="row"><span>${esc(i.name)} × ${i.qty}</span><span>${money(i.price*i.qty)}</span></div>`).join('')}<div class="row t"><span>${o.status==='paid'?'Total Paid':'Total Due'}</span><span>${money(o.totals.total)}</span></div></div><p class="muted">Delivering to ${esc(o.customer?.city||'')}, ${esc(o.customer?.state||'')} — typically 5–7 days. Keep your order ID for any queries.</p><a class="btn btn-lav" style="margin-top:30px" href="index.html">Continue Shopping</a></div>`;
-</script></body></html>
+  const id = new URLSearchParams(location.search).get('id');
+  const root = document.getElementById('opRoot');
+
+  async function load(){
+    const order = store.get(LS_ORDER);
+
+    if (!order || (order.id !== id)){
+      root.innerHTML = `<div class="empty-state" style="padding-top:170px;"><h2>Order not found</h2><a class="btn btn-solid" style="margin-top:20px" href="index.html">Back to shop</a></div>`;
+      return;
+    }
+    root.innerHTML = `
+      <div class="order-placed">
+        <div class="order-check">✓</div>
+        <h1>Thank you, ${order.customer?.firstName || ''}!</h1>
+        <p>Your order has been placed successfully.</p>
+        <div class="order-id">ORDER ID: ${order.id}</div>
+        <div class="order-summary">
+          ${(order.items||[]).map(i => `<div class="checkout-item"><span>${i.name} × ${i.qty}</span><span>${money(i.price*i.qty)}</span></div>`).join('')}
+          <div class="summary-row total" style="margin-top:10px;"><span>Total Paid</span><span>${money(order.totals?.total||0)}</span></div>
+        </div>
+        <p style="font-size:14px;color:var(--charcoal-soft);">A confirmation has been sent to ${order.customer?.email || 'your email'}. Delivery to ${order.customer?.city || ''}, ${order.customer?.state || ''} typically takes 5–7 days.</p>
+        <a class="btn btn-lavender" style="margin-top:30px;" href="index.html">Continue Shopping</a>
+      </div>`;
+  }
+  load();
+</script>
+</body>
+</html>
