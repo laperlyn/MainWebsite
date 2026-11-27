@@ -54,8 +54,6 @@
           <h3>Order Summary</h3>
           ${cart.map(l => { const p = getProduct(l.id); if(!p) return ''; return `<div class="checkout-item"><span>${p.name} × ${l.qty}</span><span>${money(p.price*l.qty)}</span></div>`; }).join('')}
           <div class="summary-row" style="margin-top:14px;"><span>Subtotal</span><span>${money(t.subtotal)}</span></div>
-          <div class="summary-row"><span>Shipping</span><span>${t.shipping===0?'Free':money(t.shipping)}</span></div>
-          <div class="summary-row"><span>Tax (5%)</span><span>${money(t.tax)}</span></div>
           <div class="summary-row total"><span>Total</span><span>${money(t.total)}</span></div>
         </div>
       </div>`;
