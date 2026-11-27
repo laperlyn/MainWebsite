@@ -1,45 +1,70 @@
-/* La Perlyn — product data now comes from Supabase (public.products). Only the PUBLISHABLE key is used here. */
-const SUPABASE_URL = 'https://ixlxnjmlbhvyotfvzkef.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_OXK14RgW_YVh64SZk_dmyA_yD0VwO-J';
-const IMAGE_BUCKET = 'product-images';           // Supabase Storage bucket (must be Public)
-const PLACEHOLDER  = 'images/placeholder.svg';
-const FUNCTIONS_URL = SUPABASE_URL + '/functions/v1';   // Edge Functions: create-order, verify-payment
-// Display-only pricing rules — the SERVER recalculates everything. Keep in sync with supabase/orders-setup.sql
-const TAX_RATE = 0.05, SHIP_FLAT = 199, FREE_SHIPPING_FROM = 5000;
+/* ===== Supabase config: paste your values (Supabase → Project Settings → API) =====
+   Use the "anon public" key ONLY. Never put the service_role key in frontend code. */
+const SUPABASE_URL = 'https://YOUR-PROJECT-REF.supabase.co';
+const SUPABASE_ANON_KEY = 'YOUR_ANON_PUBLIC_KEY';
+const IMAGE_BUCKET = 'product-images';
 
-let PRODUCTS = [];
-let _loading = null;
+const NO_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5'%3E%3Crect width='4' height='5' fill='%23eee'/%3E%3C/svg%3E";
+const NO_PRODUCTS_HTML = `<div class="empty-state"><h2>Sarees unavailable</h2><p>We couldn't load the collection right now. Please refresh in a moment.</p></div>`;
 
-// image_urls entries can be full URLs OR just a file name/path inside the storage bucket
-function imgUrl(v){
-  v = String(v || '').trim();
-  if (!v) return null;
-  if (/^(https?:)?\/\//.test(v) || v.startsWith('data:')) return v;
-  return `${SUPABASE_URL}/storage/v1/object/public/${IMAGE_BUCKET}/${v.split('/').map(encodeURIComponent).join('/')}`;
+/* ---------- tiny Supabase REST helper (no library needed) ---------- */
+const sb = {
+  headers(extra = {}) { return { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, ...extra }; },
+  async select(table, query) {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`, { headers: this.headers() });
+    if (!r.ok) throw new Error(await r.text());
+    return r.json();
+  },
+  async insert(table, row) {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
+      method: 'POST',
+      headers: this.headers({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
+      body: JSON.stringify(row)
+    });
+    if (!r.ok) throw new Error(await r.text());
+  }
+};
+
+function imageUrl(f) {
+  if (/^https?:/i.test(f)) return f;
+  return `${SUPABASE_URL}/storage/v1/object/public/${IMAGE_BUCKET}/${encodeURIComponent(f)}`;
 }
 
-function normalize(r){
-  const list = Array.isArray(r.image_urls) ? r.image_urls : [];
-  const imgs = list.map(imgUrl).filter(Boolean);
-  const price = Number(r.price) || 0, orig = Number(r.original_price) || 0;
+/* DB row -> the shape the rest of the site already uses */
+function normalizeProduct(r) {
+  const imgs = (r.image_urls || []).map(imageUrl);
   return {
-    id: r.id, slug: r.slug, name: r.name || 'Untitled saree',
-    category: r.category || '', price, mrp: orig > price ? orig : null,
-    images: imgs.length ? imgs : [PLACEHOLDER],
-    fabric: r.fabric || '', desc: r.description || '',
-    stock: r.stock_quantity == null ? null : Number(r.stock_quantity),
+    id: r.id, slug: r.slug, name: r.name,
+    category: r.category || '',
+    price: Number(r.price),
+    mrp: r.original_price ? Number(r.original_price) : null,
+    images: imgs.length ? imgs : [NO_IMG],
+    fabric: r.fabric || '-',
+    desc: r.description || '',
+    stock: r.stock_quantity == null ? 99 : r.stock_quantity,
     featured: !!r.is_featured
   };
 }
 
-function loadProducts(force){
-  if (_loading && !force) return _loading;
-  const url = `${SUPABASE_URL}/rest/v1/products?select=*&is_active=eq.true&order=is_featured.desc,created_at.desc`;
-  _loading = fetch(url, { headers: { apikey: SUPABASE_KEY } })
-    .then(res => { if (!res.ok) throw new Error('Supabase responded ' + res.status); return res.json(); })
-    .then(rows => { PRODUCTS = rows.map(normalize); pruneStale(); return PRODUCTS; })
-    .catch(err => { _loading = null; throw err; });
+let PRODUCTS = [];
+let _loading = null;
+
+function loadProducts() {
+  if (!_loading) {
+    _loading = sb.select('products', 'select=*&is_active=eq.true&order=is_featured.desc,created_at.desc,name.asc')
+      .then(rows => { PRODUCTS = rows.map(normalizeProduct); pruneStale(); return PRODUCTS; })
+      .catch(err => { console.error('Could not load products:', err); PRODUCTS = []; return PRODUCTS; });
+  }
   return _loading;
 }
 
-function getProduct(id){ return PRODUCTS.find(p => p.id === id); }
+/* drop cart/wishlist entries for products that no longer exist (e.g. old p1..p14 ids) */
+function pruneStale() {
+  if (!PRODUCTS.length) return;
+  const cart = getCart(), keepC = cart.filter(l => getProduct(l.id));
+  if (keepC.length !== cart.length) saveCart(keepC);
+  const w = getWishlist(), keepW = w.filter(id => getProduct(id));
+  if (keepW.length !== w.length) { store.set(LS_WISH, keepW); updateCounts(); }
+}
+
+function getProduct(id) { return PRODUCTS.find(p => p.id === id); }
