@@ -4,6 +4,10 @@ const SUPABASE_URL = 'https://ixlxnjmlbhvyotfvzkef.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml4bHhuam1sYmh2eW90ZnZ6a2VmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0NDE4NzQsImV4cCI6MjEwOTAxNzg3NH0.haBXxkv8nwCQ8_kScwXAoPPMTZ0qXb0tnlSbv4ibKy0';
 const IMAGE_BUCKET = 'product-images';
 
+/* ===== UPI payment details (the ID printed on your mom's QR / shown in her UPI app) ===== */
+const UPI_ID = 'yourname@bank';
+const UPI_PAYEE = 'La Perlyn';
+
 const NO_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5'%3E%3Crect width='4' height='5' fill='%23eee'/%3E%3C/svg%3E";
 const NO_PRODUCTS_HTML = `<div class="empty-state"><h2>Sarees unavailable</h2><p>We couldn't load the collection right now. Please refresh in a moment.</p></div>`;
 
