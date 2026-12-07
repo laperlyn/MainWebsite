@@ -1,4 +1,7 @@
-th=device-width, initial-scale=1.0">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Checkout — Mana Sarees</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Annie+Use+Your+Telescope&family=Cormorant+Garamond:wght@400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -22,68 +25,119 @@ th=device-width, initial-scale=1.0">
 
 <script src="data.js"></script>
 <script src="app.js"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
-  loadProducts().then(()=>{
+  loadProducts().then(() => {
   const cart = getCart();
   const root = document.getElementById('checkoutRoot');
-  if (!cart.length){
-    root.innerHTML = `<div class="empty-state"><h2>Your bag is empty</h2><a class="btn btn-solid" style="margin-top:20px" href="index.html#featured">Shop the Edit</a></div>`;
-  } else {
-    const t = cartTotals();
-    root.innerHTML = `
-      <div class="checkout-layout">
-        <form class="form-card" id="checkoutForm">
-          <h3>Shipping Details <span style="font-size:12px;color:var(--charcoal-soft);font-weight:400;">(* required)</span></h3>
-          <div class="form-row"><input required placeholder="First name *" name="firstName"><input required placeholder="Last name *" name="lastName"></div>
-          <div class="form-row"><input required type="email" placeholder="Email *" name="email"><input required type="tel" placeholder="Phone *" name="phone"></div>
-          <input required placeholder="Address *" name="address" style="margin-bottom:16px;">
-          <div class="form-row"><input required placeholder="City *" name="city"><input required placeholder="State *" name="state"></div>
-          <div class="form-row"><input required placeholder="PIN code *" name="pincode"><input required placeholder="Country *" name="country" value="India"></div>
-          <h3 style="margin-top:8px;">Payment</h3>
-          <select name="payment" style="margin-bottom:8px;">
-            <option>Cash on Delivery</option>
-            <option>UPI</option>
-            <option>Credit / Debit Card</option>
-          </select>
-          <button class="btn btn-lavender btn-block" type="submit" style="margin-top:22px;">Place Order — ${money(t.total)}</button>
-        </form>
-        <div class="summary-card">
-          <h3>Order Summary</h3>
-          ${cart.map(l => { const p = getProduct(l.id); if(!p) return ''; return `<div class="checkout-item"><span>${p.name} × ${l.qty}</span><span>${money(p.price*l.qty)}</span></div>`; }).join('')}
-          <div class="summary-row" style="margin-top:14px;"><span>Subtotal</span><span>${money(t.subtotal)}</span></div>
-          <div class="summary-row total"><span>Total</span><span>${money(t.total)}</span></div>
-        </div>
-      </div>`;
 
-    document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = Object.fromEntries(new FormData(e.target).entries());
-      const payload = { customer: fd, items: cart.map(l => ({id:l.id, qty:l.qty, name:getProduct(l.id)?.name, price:getProduct(l.id)?.price})), totals: t };
-      const btn = e.target.querySelector('button[type=submit]');
-      btn.disabled = true; btn.textContent = 'Placing order…';
-      const orderNumber = 'LP' + Date.now();
-      const order = { id: orderNumber, ...payload, status:'placed', createdAt: new Date().toISOString() };
-      try {
-        await sb.insert('orders', {
-          order_number: orderNumber,
-          customer: fd,
-          items: payload.items,
-          subtotal: t.subtotal, shipping: t.shipping, tax: t.tax, total: t.total,
-          payment_method: fd.payment,
-          status: 'placed'
-        });
-      } catch (err) {
-        console.error(err);
-        alert("Sorry, we couldn't place your order. Please try again.");
-        btn.disabled = false; btn.textContent = 'Place Order — ' + money(t.total);
-        return;
-      }
-      store.set(LS_ORDER, order);
-      saveCart([]);
-      location.href = 'order-placed.html?id=' + order.id;
+  async function callFn(name, body){
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/${name}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY },
+      body: JSON.stringify(body)
     });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Request failed');
+    return j;
   }
 
+  if (!cart.length){
+    root.innerHTML = `<div class="empty-state"><h2>Your bag is empty</h2><a class="btn btn-solid" style="margin-top:20px" href="index.html#featured">Shop the Edit</a></div>`;
+    return;
+  }
+
+  const t = cartTotals();
+  root.innerHTML = `
+    <div class="checkout-layout">
+      <form class="form-card" id="checkoutForm">
+        <h3>Shipping Details <span style="font-size:12px;color:var(--charcoal-soft);font-weight:400;">(* required)</span></h3>
+        <div class="form-row"><input required placeholder="First name *" name="firstName"><input required placeholder="Last name *" name="lastName"></div>
+        <div class="form-row"><input required type="email" placeholder="Email *" name="email"><input required type="tel" placeholder="Phone *" name="phone"></div>
+        <input required placeholder="Address *" name="address" style="margin-bottom:16px;">
+        <div class="form-row"><input required placeholder="City *" name="city"><input required placeholder="State *" name="state"></div>
+        <div class="form-row"><input required placeholder="PIN code *" name="pincode"><input required placeholder="Country *" name="country" value="India"></div>
+        <h3 style="margin-top:8px;">Payment</h3>
+        <select name="payment" id="paySel" style="margin-bottom:8px;">
+          <option value="online">Pay Online (UPI / Cards / Netbanking)</option>
+          <option value="cod">Cash on Delivery</option>
+        </select>
+        <div id="formErr" style="color:#b3261e;font-size:13px;min-height:18px;margin-top:14px;"></div>
+        <button class="btn btn-lavender btn-block" id="payBtn" type="submit" style="margin-top:12px;">Pay Now — ${money(t.total)}</button>
+      </form>
+      <div class="summary-card">
+        <h3>Order Summary</h3>
+        ${cart.map(l => { const p = getProduct(l.id); if(!p) return ''; return `<div class="checkout-item"><span>${p.name} × ${l.qty}</span><span>${money(p.price*l.qty)}</span></div>`; }).join('')}
+        <div class="summary-row" style="margin-top:14px;"><span>Subtotal</span><span>${money(t.subtotal)}</span></div>
+        <div class="summary-row total"><span>Total</span><span>${money(t.total)}</span></div>
+      </div>
+    </div>`;
+
+  const form = document.getElementById('checkoutForm');
+  const btn = document.getElementById('payBtn');
+  const err = document.getElementById('formErr');
+  const sel = document.getElementById('paySel');
+  const labelFor = () => (sel.value === 'online' ? 'Pay Now — ' : 'Place Order — ') + money(t.total);
+  sel.addEventListener('change', () => { btn.textContent = labelFor(); });
+
+  let pending = null; // an online order already created on the server, reused if the customer retries
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    err.textContent = '';
+    btn.disabled = true; btn.textContent = 'Please wait…';
+    const fail = (m) => { err.textContent = m; btn.disabled = false; btn.textContent = labelFor(); };
+
+    const fd = Object.fromEntries(new FormData(form).entries());
+    const { payment, ...customer } = fd;
+    const finish = (o) => {
+      store.set(LS_ORDER, {
+        id: o.order_number,
+        customer: { ...customer, payment },
+        items: o.items,
+        totals: { total: o.total },
+        status: 'placed'
+      });
+      saveCart([]);
+      location.href = 'order-placed.html?id=' + o.order_number;
+    };
+
+    try {
+      if (payment !== 'online') {
+        finish(await callFn('create-order', { customer, payment, items: cart.map(l => ({ id: l.id, qty: l.qty })) }));
+        return;
+      }
+      const res = pending || (pending = await callFn('create-order', { customer, payment, items: cart.map(l => ({ id: l.id, qty: l.qty })) }));
+      const rzp = new Razorpay({
+        key: res.key_id,
+        amount: Math.round(res.amount * 100),
+        currency: 'INR',
+        order_id: res.razorpay_order_id,
+        name: 'Mana Sarees',
+        description: 'Order ' + res.order_number,
+        prefill: { name: customer.firstName + ' ' + customer.lastName, email: customer.email, contact: customer.phone },
+        theme: { color: '#C5A8DE' },
+        handler: async (r) => {
+          btn.textContent = 'Confirming payment…';
+          try {
+            finish(await callFn('verify-payment', {
+              order_number: res.order_number,
+              razorpay_order_id: r.razorpay_order_id,
+              razorpay_payment_id: r.razorpay_payment_id,
+              razorpay_signature: r.razorpay_signature
+            }));
+          } catch (e2) {
+            fail('We received your payment but could not confirm it here. Please contact us with order ' + res.order_number + '. Do not pay again.');
+          }
+        },
+        modal: { ondismiss: () => fail('Payment was not completed. You can try again.') }
+      });
+      rzp.on('payment.failed', () => fail('Payment failed. Please try again.'));
+      rzp.open();
+    } catch (e2) {
+      fail(e2.message || 'Something went wrong. Please try again.');
+    }
+  });
   });
 </script>
 </body>
